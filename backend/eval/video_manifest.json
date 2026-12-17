@@ -1,0 +1,35 @@
+[
+  {
+    "id": "real_squat_1",
+    "video": "samples/squat_1.webm",
+    "exercise": "squat",
+    "age_group": "adult",
+    "mode": "strict",
+    "expected_reps": 4,
+    "expected_issues": [],
+    "forbidden_issues": ["heel_lift", "depth", "early_hip_rise"],
+    "expected_not_visible": ["knee_valgus"]
+  },
+  {
+    "id": "real_squat_2",
+    "video": "samples/squat_2.webm",
+    "exercise": "squat",
+    "age_group": "adult",
+    "mode": "standard",
+    "expected_reps": 2,
+    "expected_issues": [],
+    "forbidden_issues": ["depth"],
+    "expected_not_visible": ["knee_valgus"]
+  },
+  {
+    "id": "real_shoulder_press",
+    "video": "samples/shoulder_press.webm",
+    "exercise": "overhead_press",
+    "age_group": "adult",
+    "mode": "standard",
+    "expected_reps": 1,
+    "expected_issues": [],
+    "forbidden_issues": ["lockout"],
+    "expected_not_visible": ["symmetry", "no_shrug"]
+  }
+]

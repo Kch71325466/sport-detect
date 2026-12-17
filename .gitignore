@@ -1,0 +1,35 @@
+# Python & Virtual Environment
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+
+# PyInstaller & Packaging Artifacts
+build/
+dist/
+*.lnk
+
+# Secrets & Local Runtime Data
+.env
+data/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# Large Binary Model Weights (auto-downloaded via backend/tools/download_models.py)
+backend/models/*.task
+backend/models/*.onnx
+backend/models/*.tflite
+
+# OS & IDE Files
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/

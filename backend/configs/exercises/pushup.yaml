@@ -1,0 +1,51 @@
+id: pushup
+name: "俯卧撑"
+type: dynamic
+camera_view: side
+setup_hint: "请侧身对着摄像头俯卧撑姿势准备，确保头、躯干与脚踝都在画面内"
+required_landmarks: [shoulder, elbow, wrist, hip, knee, ankle]
+
+state_machine:
+  direction: down_up
+  primary_metric: elbow_angle
+  start_threshold: 152            # 手肘接近伸直视为准备/顶峰锁定
+  hysteresis: 8
+  pass_threshold_key: pushup_pass_elbow_angle
+  count_threshold_key: pushup_count_elbow_angle
+  min_rep_sec: 0.6
+  max_rep_sec: 10.0
+
+checks:
+  min_eccentric_sec: 0.6
+  neck_min_angle: 145
+  bad_ratio_threshold: 0.25       # 塌腰或撅臀占单次动作帧比例超标判定异常
+
+keyframes:
+  - {key: start,        label: "1 起始撑直"}
+  - {key: mid_descent,  label: "2 下放中段"}
+  - {key: bottom,       label: "3 最低点"}
+  - {key: early_ascent, label: "4 推起初段"}
+  - {key: mid_ascent,   label: "5 推起中段"}
+  - {key: lockout,      label: "6 顶峰锁定"}
+
+rubric:
+  - id: depth
+    name: "下放深度"
+    desc: "最低点肘角是否屈曲到位（胸口接近地面，参考本地测量与年龄标准）"
+    visible_in: [side]
+  - id: body_line
+    name: "躯干直线度"
+    desc: "全程肩-髋-踝是否保持直线，无明显塌腰或撅臀"
+    visible_in: [side]
+  - id: neck
+    name: "头颈中立"
+    desc: "颈部是否保持中立，无明显低头或过度仰头探颈"
+    visible_in: [side]
+  - id: tempo
+    name: "动作节奏"
+    desc: "下放过程是否受控，无直接砸向地面或弹性借力"
+    visible_in: [side, front]
+  - id: elbow_flare
+    name: "手肘外展"
+    desc: "手肘夹角是否过大（呈T字形外展容易伤肩）"
+    visible_in: [front]

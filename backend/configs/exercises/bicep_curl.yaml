@@ -1,0 +1,55 @@
+id: bicep_curl
+name: "站姿哑铃二头弯举"
+type: dynamic
+camera_view: side
+setup_hint: "请侧身站立面对镜头一侧，确保头肩、手臂与髋部清晰入镜"
+required_landmarks: [shoulder, elbow, wrist, hip]
+
+state_machine:
+  direction: down_up
+  primary_metric: elbow_angle
+  start_threshold: 138            # 手臂基本下垂（<146° 仍计入以便捕获底部未伸直）
+  hysteresis: 8
+  pass_threshold_key: curl_pass_elbow_angle
+  count_threshold_key: curl_count_elbow_angle
+  min_rep_sec: 0.6
+  max_rep_sec: 10.0
+
+checks:
+  min_eccentric_sec: 0.8          # 回放（离心）过快易失去张力
+  max_elbow_drift_ratio: 0.25     # 手肘相对肩部前移 / 上臂长 超过此比例 → 大臂借力前摆
+  min_bottom_extension: 146       # 起始或结束肘角不足 → 下放不够充分
+
+keyframes:
+  - {key: start,        label: "1 起始垂臂"}
+  - {key: mid_descent,  label: "2 弯举上拉"}
+  - {key: bottom,       label: "3 顶峰收缩"}
+  - {key: early_ascent, label: "4 下放初段"}
+  - {key: mid_ascent,   label: "5 下放中段"}
+  - {key: lockout,      label: "6 下放还原"}
+
+rubric:
+  - id: peak_flexion
+    name: "顶峰收缩幅度"
+    desc: "弯举最高点肘角是否充分弯曲（参考本地最小肘角与年龄标准）"
+    visible_in: [side]
+  - id: elbow_stability
+    name: "大臂固定"
+    desc: "大臂与手肘是否紧贴体侧稳定，未明显向前抬肘甩动借力"
+    visible_in: [side]
+  - id: torso_stability
+    name: "躯干稳定（不甩腰）"
+    desc: "上举过程躯干是否保持直立，无明显后仰甩腰借力"
+    visible_in: [side]
+  - id: bottom_extension
+    name: "底部充分伸展"
+    desc: "下放还原时手臂是否接近伸直，无半程偷懒"
+    visible_in: [side]
+  - id: tempo
+    name: "离心控制"
+    desc: "下放哑铃时是否缓慢受控，未自由落体甩下"
+    visible_in: [side, front]
+  - id: symmetry
+    name: "左右对称性"
+    desc: "双臂弯举速度与高度是否一致"
+    visible_in: [front]

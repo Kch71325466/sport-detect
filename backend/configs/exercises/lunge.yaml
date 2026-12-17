@@ -1,0 +1,50 @@
+id: lunge
+name: "箭步蹲 / 分腿蹲"
+type: dynamic
+camera_view: side
+setup_hint: "请侧身对着摄像头呈前后分腿站姿，确保头顶到双脚都在画面内"
+required_landmarks: [shoulder, hip, knee, ankle]
+
+state_machine:
+  direction: down_up
+  primary_metric: front_knee_angle
+  start_threshold: 155
+  hysteresis: 8
+  pass_threshold_key: lunge_pass_knee_angle
+  count_threshold_key: lunge_count_knee_angle
+  min_rep_sec: 0.7
+  max_rep_sec: 12.0
+
+checks:
+  min_eccentric_sec: 0.7
+  max_knee_over_toe_ratio: 0.38   # 前膝超出前脚踝水平距离 / 小腿长
+
+keyframes:
+  - {key: start,        label: "1 分腿站姿"}
+  - {key: mid_descent,  label: "2 下蹲中段"}
+  - {key: bottom,       label: "3 最低点"}
+  - {key: early_ascent, label: "4 蹬起初段"}
+  - {key: mid_ascent,   label: "5 蹬起中段"}
+  - {key: lockout,      label: "6 站直还原"}
+
+rubric:
+  - id: depth
+    name: "下沉深度"
+    desc: "前腿膝角是否蹲到位且后膝接近地面（参考本地测量与年龄标准）"
+    visible_in: [side]
+  - id: torso_upright
+    name: "躯干直立"
+    desc: "躯干是否保持相对直立，无明显弯腰驼背前扑"
+    visible_in: [side]
+  - id: knee_position
+    name: "重心与前膝控制"
+    desc: "重心是否垂直下沉，未出现前膝过度前冲或后脚跟失稳"
+    visible_in: [side]
+  - id: tempo
+    name: "动作节奏"
+    desc: "下蹲与蹬起是否稳健受控"
+    visible_in: [side, front]
+  - id: knee_alignment
+    name: "膝盖正对脚尖"
+    desc: "前膝是否有明显左右晃动或内扣"
+    visible_in: [front]

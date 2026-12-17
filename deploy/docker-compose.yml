@@ -1,0 +1,32 @@
+services:
+  pose-coach:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: ai-pose-coach
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: ../.env
+        required: false
+    environment:
+      - LLM_LOCAL_BASE_URL=http://ollama:11434/v1
+    volumes:
+      - ../data:/app/data
+      - ../backend/models:/app/backend/models
+      - ../samples:/app/samples:ro
+    restart: unless-stopped
+
+  # 可选：纯离线私有化本地多模态 VLM 服务（启动命令：docker compose --profile local-vlm up -d）
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ai-pose-ollama
+    profiles: ["local-vlm"]
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+    restart: unless-stopped
+
+volumes:
+  ollama_models:

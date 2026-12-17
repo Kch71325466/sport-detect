@@ -1,0 +1,56 @@
+id: rdl
+name: "哑铃罗马尼亚硬拉 (RDL)"
+type: dynamic
+camera_view: side
+setup_hint: "请侧身对着摄像头站立，确保头肩、哑铃轨迹与双脚完整入镜"
+required_landmarks: [shoulder, elbow, wrist, hip, knee, ankle]
+
+state_machine:
+  direction: down_up
+  primary_metric: hip_angle
+  start_threshold: 158            # 站直髋部充分伸展（≥ 158°）
+  hysteresis: 8
+  pass_threshold_key: rdl_pass_hip_angle
+  count_threshold_key: rdl_count_hip_angle
+  min_rep_sec: 0.8
+  max_rep_sec: 12.0
+
+checks:
+  min_eccentric_sec: 0.9          # 下放控制时间
+  min_knee_angle_rdl: 132         # 膝角低于该值 → 屈膝过多做成了深蹲而非屈髋
+  max_wrist_leg_ratio: 0.45       # 手腕/哑铃偏离小腿-膝前缘过远 → 哑铃未贴腿
+  high_risk_lean_deg: 86          # 躯干接近或超过水平线仍继续负重俯身 → 醒目高危警示
+
+keyframes:
+  - {key: start,        label: "1 站直握铃"}
+  - {key: mid_descent,  label: "2 屈髋下放"}
+  - {key: bottom,       label: "3 最低折髋"}
+  - {key: early_ascent, label: "4 蹬地拉起"}
+  - {key: mid_ascent,   label: "5 顶髋伸展"}
+  - {key: lockout,      label: "6 顶峰锁定"}
+
+rubric:
+  - id: hinge_depth
+    name: "屈髋幅度"
+    desc: "最低点是否完成有效屈髋（臀部后推、髋角接近达标线），而非只靠弯腰"
+    visible_in: [side]
+  - id: back_neutral
+    name: "腰背挺直（防圆背红线）"
+    desc: "全程脊柱是否保持中立挺直；若出现明显弓背弯腰必须高危警示"
+    visible_in: [side]
+  - id: knee_control
+    name: "微屈膝控制（区分深蹲）"
+    desc: "膝盖保持微屈且小腿几乎垂直，未因大幅屈膝做成了深蹲"
+    visible_in: [side]
+  - id: bar_close_to_leg
+    name: "哑铃贴近双腿"
+    desc: "手腕与哑铃全程紧贴大腿前侧和小腿滑动，未远离身体向前飘出"
+    visible_in: [side]
+  - id: tempo
+    name: "离心节奏"
+    desc: "下放阶段是否缓慢受控（建议 ≥0.9 秒）感受腘绳肌拉伸"
+    visible_in: [side, front]
+  - id: stance_symmetry
+    name: "双侧对称"
+    desc: "双肩与骨盆是否保持水平，无一侧先起或歪斜"
+    visible_in: [front]

@@ -1,0 +1,62 @@
+{
+  "timestamp": "2026-12-16 17:41:43",
+  "elapsed_sec": 33.42,
+  "pose_backend": "yolo_pose",
+  "synthetic_benchmark": {
+    "total_cases": 90,
+    "count_accuracy": 1.0,
+    "error_recall": 1.0,
+    "error_precision": 1.0,
+    "false_positive_rate": 0.0,
+    "invisible_hallucination_rate": 0.0,
+    "tp": 49,
+    "fp": 0,
+    "fn": 0,
+    "tn": 371,
+    "mismatches": []
+  },
+  "real_videos": [
+    {
+      "id": "real_squat_1",
+      "video": "samples/squat_1.webm",
+      "pose_backend": "yolo_pose",
+      "view": "oblique",
+      "expected_reps": 4,
+      "pred_reps": 4,
+      "count_pass": true,
+      "forbidden_hit": [],
+      "not_visible_ok": true,
+      "score": 100
+    },
+    {
+      "id": "real_squat_2",
+      "video": "samples/squat_2.webm",
+      "pose_backend": "yolo_pose",
+      "view": "oblique",
+      "expected_reps": 2,
+      "pred_reps": 2,
+      "count_pass": true,
+      "forbidden_hit": [],
+      "not_visible_ok": true,
+      "score": 100
+    },
+    {
+      "id": "real_shoulder_press",
+      "video": "samples/shoulder_press.webm",
+      "pose_backend": "yolo_pose",
+      "view": "oblique",
+      "expected_reps": 1,
+      "pred_reps": 1,
+      "count_pass": true,
+      "forbidden_hit": [],
+      "not_visible_ok": true,
+      "score": 100
+    }
+  ],
+  "acceptance": {
+    "count_accuracy_ok": true,
+    "error_recall_ok": true,
+    "false_positive_ok": true,
+    "hallucination_ok": true
+  }
+}

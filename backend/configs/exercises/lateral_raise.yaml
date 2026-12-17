@@ -1,0 +1,51 @@
+id: lateral_raise
+name: "哑铃侧平举"
+type: dynamic
+camera_view: front
+setup_hint: "请正面对着摄像头站立，确保头顶、双臂展开及髋部均在画面内"
+required_landmarks: [ear, shoulder, elbow, wrist, hip]
+
+state_machine:
+  direction: up_down
+  primary_metric: arm_abduction_deg
+  start_threshold: 32             # 手臂自然下垂接近体侧（外展角 ≤ 32°）
+  hysteresis: 6
+  pass_threshold_key: lateral_pass_abduction_deg
+  count_threshold_key: lateral_count_abduction_deg
+  min_rep_sec: 0.6
+  max_rep_sec: 10.0
+
+checks:
+  min_eccentric_sec: 0.7
+  max_shrug_drop_ratio: 0.16      # 肩耳垂直距离相比起始缩小超过 16% → 耸肩代偿
+  max_asymmetry_deg: 12.0         # 左右臂外展角差超过 12° → 左右不对称
+
+keyframes:
+  - {key: start,        label: "1 起始垂臂"}
+  - {key: mid_lift,     label: "2 上抬中段"}
+  - {key: peak,         label: "3 最高点"}
+  - {key: early_lower,  label: "4 下放初段"}
+  - {key: mid_lower,    label: "5 下放中段"}
+  - {key: end,          label: "6 还原体侧"}
+
+rubric:
+  - id: range_of_motion
+    name: "抬举高度"
+    desc: "双臂是否抬升至接近肩部水平位置且未过度超举（参考外展角数值）"
+    visible_in: [front]
+  - id: no_shrug
+    name: "沉肩（不耸肩）"
+    desc: "发力上抬时双肩是否保持下沉，无明显斜方肌代偿耸肩"
+    visible_in: [front]
+  - id: symmetry
+    name: "左右对称"
+    desc: "左右手臂抬起高度与节奏是否对称协调"
+    visible_in: [front]
+  - id: torso_stability
+    name: "躯干稳定"
+    desc: "上举时身体是否稳固，无明显左右歪斜或借力晃动"
+    visible_in: [front, side]
+  - id: elbow_lead
+    name: "肘微屈与肩胛面轨迹"
+    desc: "手臂是否略向前倾约 20~30°且手肘微屈，无明显身体后仰甩动"
+    visible_in: [side]

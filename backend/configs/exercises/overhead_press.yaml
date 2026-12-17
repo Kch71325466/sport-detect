@@ -1,0 +1,52 @@
+id: overhead_press
+name: "站姿过头推举"
+type: dynamic
+camera_view: front
+setup_hint: "请正面对着摄像头站立，双手举至肩旁准备，确保头顶上方留有举高空间"
+required_landmarks: [ear, shoulder, elbow, wrist, hip]
+
+state_machine:
+  direction: up_down
+  primary_metric: elbow_angle
+  start_threshold: 108            # 手举于肩旁蓄力架位（肘角 ≤ 108°），且需满足双手处于肩部高度附近
+  hysteresis: 8
+  pass_threshold_key: press_pass_elbow_angle
+  count_threshold_key: press_count_elbow_angle
+  min_rep_sec: 0.6
+  max_rep_sec: 12.0
+
+checks:
+  min_eccentric_sec: 0.7
+  max_shrug_drop_ratio: 0.22      # 推举顶峰允许自然上旋，但过度缩颈耸肩仍预警
+  max_asymmetry_deg: 14.0
+  min_rack_wrist_ratio: -0.45     # 手腕不能垂在腰胯下方（防止手臂自然下垂误触计数）
+
+keyframes:
+  - {key: start,        label: "1 肩旁蓄力"}
+  - {key: mid_lift,     label: "2 上推中段"}
+  - {key: peak,         label: "3 顶峰锁定"}
+  - {key: early_lower,  label: "4 下放初段"}
+  - {key: mid_lower,    label: "5 下放中段"}
+  - {key: end,          label: "6 回到肩旁"}
+
+rubric:
+  - id: lockout
+    name: "顶峰充分推起"
+    desc: "手臂是否推至头顶并接近伸直锁定（参考最大肘角与年龄标准）"
+    visible_in: [front, side]
+  - id: symmetry
+    name: "双臂推举对称"
+    desc: "左右手臂是否同步发力上升与回落，无明显高低手"
+    visible_in: [front]
+  - id: no_shrug
+    name: "颈肩放松"
+    desc: "推举过程中肩部是否过度耸起挤向耳朵"
+    visible_in: [front]
+  - id: torso_stability
+    name: "核心稳定"
+    desc: "推举时躯干是否保持稳固，无明显侧倾借力"
+    visible_in: [front, side]
+  - id: bar_path_back
+    name: "腰椎中立（不挺肚子反弓）"
+    desc: "推举过头时核心是否收紧，无明显腰椎反弓代偿"
+    visible_in: [side]

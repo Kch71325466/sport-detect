@@ -1,0 +1,51 @@
+id: squat
+name: "徒手深蹲"
+type: dynamic
+camera_view: side                 # 推荐机位：正侧面（斜侧 30° 内亦可）
+setup_hint: "请侧身对着摄像头，后退直到头顶和脚尖都在画面内"
+required_landmarks: [shoulder, hip, knee, ankle, heel, foot_index]
+
+state_machine:
+  top_knee_angle: 165             # 膝角高于此值视为站直
+  bottom_hysteresis: 8            # 从最低点回升超过该角度，判定进入起立阶段
+  min_rep_sec: 0.6
+  max_rep_sec: 12.0
+
+checks:
+  heel_lift_ratio: 0.08           # 脚跟相对脚尖抬起增量 > 站立小腿长度 * 该比例 → 脚跟离地
+  early_hip_rise_deg: 10          # 起立前半程躯干前倾增加超过该角度 → 早安蹲（臀部先起）
+  min_eccentric_sec: 0.8          # 下蹲用时短于此值 → 下放过快
+
+keyframes:                        # 2x3 时序拼图的 6 个阶段
+  - {key: start,        label: "1 起始"}
+  - {key: mid_descent,  label: "2 下蹲中段"}
+  - {key: bottom,       label: "3 最低点"}
+  - {key: early_ascent, label: "4 起立初段"}
+  - {key: mid_ascent,   label: "5 起立中段"}
+  - {key: lockout,      label: "6 站直锁定"}
+
+rubric:                           # 发给大模型的核对表；visible_in 用于防止视角幻觉
+  - id: depth
+    name: "下蹲深度"
+    desc: "最低点时髋部是否接近或低于膝关节高度（以本地数值与该用户年龄段的达标线为准）"
+    visible_in: [side]
+  - id: back_neutral
+    name: "背部中立"
+    desc: "下蹲与起立全程腰背是否保持中立，无明显圆背或过度反弓"
+    visible_in: [side]
+  - id: heel_contact
+    name: "脚跟着地"
+    desc: "全程脚跟是否稳定贴地，重心落在足中"
+    visible_in: [side, front]
+  - id: hip_drive
+    name: "起立发力顺序"
+    desc: "起立时臀部与肩部是否同步上升，而不是臀部先翘起（早安蹲）"
+    visible_in: [side]
+  - id: tempo
+    name: "动作节奏"
+    desc: "下蹲是否受控（建议 ≥1 秒），无明显砸底反弹"
+    visible_in: [side, front]
+  - id: knee_valgus
+    name: "膝盖内扣"
+    desc: "膝盖是否与脚尖方向一致，无向内塌陷"
+    visible_in: [front]

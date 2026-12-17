@@ -1,0 +1,16 @@
+# 运行环境：Python 3.10 ~ 3.12（MediaPipe 官方 wheel 支持范围）
+mediapipe>=0.10.20        # Google MediaPipe Pose Landmarker（Apache-2.0）
+onnxruntime>=1.18         # 轻量 ONNX 推理（支持 YOLO11-Pose 与年龄粗估）
+opencv-python>=4.9
+numpy>=1.26
+fastapi>=0.110
+uvicorn[standard]>=0.29
+pydantic>=2.6
+pyyaml>=6.0
+httpx>=0.27
+python-multipart>=0.0.9
+python-dotenv>=1.0
+pywebview>=5.0            # 原生 Windows WebView2 桌面窗口
+comtypes>=1.4             # Windows 原生离线语音 (SAPI.SpVoice)
+pyinstaller>=6.0          # 打包为独立 Windows 桌面程序 (.exe)
+pytest>=8.0

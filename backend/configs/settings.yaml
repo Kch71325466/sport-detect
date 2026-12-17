@@ -1,0 +1,84 @@
+# 全局运行配置（敏感信息请放在项目根目录 .env 中）
+server:
+  host: 127.0.0.1
+  port: 8000
+
+pose:
+  default_backend: mediapipe_full           # mediapipe_full | mediapipe_lite | yolo_pose
+  model: models/pose_landmarker_full.task
+  backends:
+    mediapipe_full: models/pose_landmarker_full.task
+    mediapipe_lite: models/pose_landmarker_lite.task
+    yolo_pose: models/yolo11n-pose.onnx
+  yolo_conf_threshold: 0.35
+  min_detection_confidence: 0.5
+  min_tracking_confidence: 0.5
+  max_input_side: 960
+
+age_estimator:
+  face_model: models/blaze_face_short_range.tflite
+  age_model: models/age_googlenet.onnx
+  min_face_confidence: 0.6
+  min_face_width_ratio: 0.08
+  max_attempts: 15
+
+smoothing:
+  min_cutoff: 1.2
+  beta: 8.0
+  d_cutoff: 1.0
+
+framing:
+  min_visibility: 0.5
+  min_body_height: 0.30
+  max_body_height: 0.97
+  edge_margin: 0.01
+  stable_frames: 10
+
+session:
+  set_idle_timeout_sec: 5.0
+  stream_max_side: 960
+  stream_jpeg_quality: 75
+  keyframe_max_side: 480
+
+analysis:
+  max_representatives: 2
+  multi_rep_min_count: 4
+  llm_max_image_side: 1024                  # 发送给 VLM 的拼图最大边长（控制 Token 成本）
+  llm_jpeg_quality: 82
+
+llm_tiers:
+  cloud_flagship:
+    label: "云端旗舰模型（精度最高）"
+    desc: "适合复杂纠错、腰背细节复盘（如 gemini-2.5-pro / qwen-vl-max / gpt-4o）"
+    base_url: "https://api.openai.com/v1"
+    model: "gpt-4o"
+    json_mode: true
+    timeout: 60
+  cloud_fast:
+    label: "云端轻量模型（低延迟低成本）"
+    desc: "响应快、费用低（如 gemini-2.5-flash / qwen-vl-plus / gpt-4o-mini）"
+    base_url: "https://api.openai.com/v1"
+    model: "gpt-4o-mini"
+    json_mode: true
+    timeout: 45
+  local_ollama:
+    label: "本地开源 VLM（纯离线零上传）"
+    desc: "通过 Ollama / vLLM 运行本地多模态模型（如 qwen2.5vl:7b），数据完全不出本机"
+    base_url: "http://localhost:11434/v1"
+    api_key: "ollama"
+    model: "qwen2.5vl:7b"
+    json_mode: true
+    timeout: 90
+  offline_rule:
+    label: "纯本地规则诊断（零调用延迟）"
+    desc: "不依赖任何大模型与网络，基于几何指标毫秒级给出动作核对与语音建议"
+
+grid:
+  tile_width: 400
+  jpeg_quality: 88
+
+paths:
+  outputs: ../data/outputs
+  uploads: ../data/uploads
+  samples: ../samples
+  db: ../data/pose_coach.db

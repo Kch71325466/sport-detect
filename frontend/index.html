@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI 智能运动姿态教练 · 发布版</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="dot" id="statusDot"></span>
+      <div>
+        <h1>AI 智能运动姿态教练</h1>
+        <p class="subtitle">AI 实时姿态纠错 · 训练计划与跟练 · 打卡日历与身体管理 · 成长洞察</p>
+      </div>
+    </div>
+
+    <nav class="nav-tabs" aria-label="主导航">
+      <button class="tab-btn active" data-tab="train" type="button">实时训练</button>
+      <button class="tab-btn" data-tab="plans" type="button">训练计划</button>
+      <button class="tab-btn" data-tab="fitness" type="button">打卡与身体</button>
+      <button class="tab-btn" data-tab="history" type="button">历史复盘</button>
+      <button class="tab-btn" data-tab="insights" type="button">成长洞察</button>
+      <button class="tab-btn" data-tab="profiles" type="button">档案管理</button>
+    </nav>
+
+    <div class="topbar-actions">
+      <span class="badge" id="fpsBadge">FPS: --</span>
+      <span class="badge" id="llmBadge">检测模型状态中...</span>
+      <button class="btn btn-ghost btn-xs hidden" id="openOutputsBtn" type="button" title="在资源管理器中打开拼图与报告目录">打开输出目录</button>
+      <button class="btn btn-ghost btn-xs" id="themeToggleBtn" type="button">浅色模式</button>
+      <button class="btn btn-ghost btn-xs" id="toggleLlmBtn" type="button">模型与隐私</button>
+    </div>
+  </header>
+
+  <!-- 模型路由与隐私设置抽屉 -->
+  <section class="llm-drawer hidden" id="llmDrawer">
+    <div class="drawer-grid">
+      <label>
+        <span>VLM 模型路由档位</span>
+        <select id="llmTierSelect"></select>
+      </label>
+      <label>
+        <span>Base URL（选填，覆盖当前档位默认地址）</span>
+        <input id="llmBaseUrl" type="text" placeholder="例如 http://localhost:11434/v1" />
+      </label>
+      <label>
+        <span>API Key（本地 Ollama 可填 ollama，仅内存使用）</span>
+        <input id="llmApiKey" type="password" placeholder="留空则读取 .env 对应档位或走离线规则" />
+      </label>
+      <label>
+        <span>模型名称</span>
+        <input id="llmModel" type="text" placeholder="例如 qwen2.5vl:7b / gemini-2.5-flash" />
+      </label>
+      <div class="drawer-actions">
+        <button class="btn btn-accent btn-xs" id="testLlmBtn" type="button">测试连通性</button>
+        <button class="btn btn-primary btn-xs hidden" id="saveEnvBtn" type="button">保存到 .env</button>
+        <span id="testLlmMsg" class="drawer-note"></span>
+      </div>
+    </div>
+
+    <div class="privacy-bar">
+      <strong>隐私与安全控制：</strong>
+      <label class="chk"><input type="checkbox" id="privNoSaveImgChk" /> 不保存本地关键帧图片（仅内存分析）</label>
+      <label class="chk"><input type="checkbox" id="privDisableAgeChk" /> 关闭人脸年龄预估</label>
+      <button class="btn btn-danger btn-xs" id="clearAllDataBtn" type="button">一键清空历史记录与图片</button>
+    </div>
+  </section>
+
+  <!-- 新手 3 步引导 -->
+  <section class="onboarding-bar" id="onboardingBar">
+    <div class="onboarding-steps">
+      <span class="step-pill"><strong>1.</strong> 选择档案、年龄段与重点保护关节</span>
+      <span class="step-arrow">→</span>
+      <span class="step-pill"><strong>2.</strong> 对照右侧机位示意图摆放摄像头</span>
+      <span class="step-arrow">→</span>
+      <span class="step-pill"><strong>3.</strong> 完成一组自动生成 2×3 拼图与教练建议</span>
+    </div>
+    <button class="btn btn-xs btn-ghost" id="closeOnboardingBtn" type="button">收起引导</button>
+  </section>
+
+  <!-- ==================== Tab 1: 实时训练 ==================== -->
+  <main class="tab-panel active" id="tab-train">
+    <div class="layout">
+      <section class="col-left">
+        <div class="card controls-card">
+          <div class="controls-grid">
+            <label>
+              <span>预设档案</span>
+              <select id="profileSelect"></select>
+            </label>
+            <label>
+              <span>训练动作（9 动作库）</span>
+              <select id="exerciseSelect"></select>
+            </label>
+            <label>
+              <span>姿态估计后端</span>
+              <select id="poseBackendSelect"></select>
+            </label>
+            <label>
+              <span>年龄段</span>
+              <select id="ageSelect"></select>
+            </label>
+            <label>
+              <span>训练模式</span>
+              <select id="modeSelect"></select>
+            </label>
+            <label>
+              <span>负重 (kg，徒手填 0)</span>
+              <input id="weightKgInput" type="number" min="0" max="500" step="0.5" value="0" placeholder="0" />
+            </label>
+            <label>
+              <span>视频输入源</span>
+              <select id="sourceSelect"></select>
+            </label>
+            <div class="upload-box">
+              <span id="videoPickerLabel">或上传本地视频</span>
+              <input id="videoUpload" type="file" accept=".mp4,.webm,.mov,.avi,.mkv" />
+              <button class="btn btn-ghost hidden" id="nativePickVideoBtn" type="button" style="width:100%">选择本地视频文件...</button>
+            </div>
+          </div>
+
+          <div class="joints-row">
+            <span class="joints-title">重点保护关节：</span>
+            <div class="joints-chips" id="protectJointsBox"></div>
+          </div>
+
+          <div id="ageSuggestionBanner" class="age-suggestion hidden">
+            <span id="ageSuggestionText"></span>
+            <div class="btn-group">
+              <button class="btn btn-xs btn-primary" id="applyAgeSugBtn" type="button">采用建议</button>
+              <button class="btn btn-xs btn-ghost" id="dismissAgeSugBtn" type="button">忽略</button>
+            </div>
+          </div>
+
+          <div class="age-rule-box" id="ageRuleBox"></div>
+
+          <div class="controls-footer">
+            <div class="toggles">
+              <label class="chk"><input type="checkbox" id="ttsChk" checked /> 语音教练</label>
+              <label class="chk"><input type="checkbox" id="autoRestChk" checked /> 组后自动休息计时</label>
+              <label class="chk"><input type="checkbox" id="autoAgeChk" /> 准备期自动识别年龄段</label>
+              <label class="chk"><input type="checkbox" id="loopChk" /> 视频循环</label>
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-ghost" id="snapAgeBtn" type="button" disabled>识别年龄组</button>
+              <button class="btn btn-primary" id="startBtn" type="button">开始检测</button>
+              <button class="btn btn-accent" id="finishSetBtn" type="button" disabled>结束本组并分析</button>
+              <button class="btn btn-danger" id="stopBtn" type="button" disabled>停止</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 课程跟练进度条（从“训练计划”一键开始跟练时显示） -->
+        <div class="card plan-runner-card hidden" id="planRunnerCard">
+          <div class="plan-runner-top">
+            <div>
+              <span class="tag tag-accent" id="prPlanTag">课程跟练</span>
+              <strong id="prPlanName">--</strong>
+              <span class="pr-step-meta" id="prStepMeta">--</span>
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-xs btn-primary" id="prMarkSetDoneBtn" type="button" title="手动记完成本组（如未开摄像头）">手动完成本组</button>
+              <button class="btn btn-xs btn-ghost" id="prNextStepBtn" type="button">跳过本组</button>
+              <button class="btn btn-xs btn-danger" id="prExitBtn" type="button">退出课程</button>
+            </div>
+          </div>
+          <div class="pr-progress-track"><div class="pr-progress-fill" id="prProgressFill" style="width:0%"></div></div>
+          <div class="pr-steps-strip" id="prStepsStrip"></div>
+        </div>
+
+        <!-- 组间休息 & HIIT/Tabata 间歇计时器条 -->
+        <div class="card timer-bar-card" id="timerBarCard">
+          <div class="timer-bar-row">
+            <div class="timer-display-group">
+              <span class="timer-mode-badge" id="timerModeBadge">组间休息</span>
+              <strong class="timer-clock" id="timerClock">00:45</strong>
+              <span class="timer-sub" id="timerSubText">就绪 · 组后可自动倒数</span>
+            </div>
+            <div class="timer-presets">
+              <button class="btn btn-xs btn-ghost js-rest-preset" data-sec="30" type="button">30s</button>
+              <button class="btn btn-xs btn-ghost js-rest-preset" data-sec="45" type="button">45s</button>
+              <button class="btn btn-xs btn-ghost js-rest-preset" data-sec="60" type="button">60s</button>
+              <button class="btn btn-xs btn-ghost js-rest-preset" data-sec="90" type="button">90s</button>
+              <button class="btn btn-xs btn-ghost" id="timerPlus15Btn" type="button">+15s</button>
+              <button class="btn btn-xs btn-primary" id="timerStartPauseBtn" type="button">开始</button>
+              <button class="btn btn-xs btn-ghost" id="timerResetBtn" type="button">重置</button>
+              <button class="btn btn-xs btn-accent" id="toggleHiitBtn" type="button">HIIT/Tabata</button>
+            </div>
+          </div>
+          <div class="hiit-panel hidden" id="hiitPanel">
+            <label><span>运动(秒)</span><input id="hiitWorkSec" type="number" min="5" max="300" value="30" /></label>
+            <label><span>休息(秒)</span><input id="hiitRestSec" type="number" min="5" max="300" value="15" /></label>
+            <label><span>轮数</span><input id="hiitRounds" type="number" min="1" max="30" value="6" /></label>
+            <button class="btn btn-xs btn-primary" id="hiitStartBtn" type="button">启动间歇计时</button>
+            <span class="drawer-note">支持不开摄像头做热身、跳绳、波比跳等 HIIT 节拍训练</span>
+          </div>
+        </div>
+
+        <div class="card stage-card">
+          <div id="highRiskBanner" class="high-risk-banner hidden">
+            <span id="highRiskText">检测到高风险代偿动作，请立即减轻负荷或暂停训练！</span>
+            <button class="btn btn-xs btn-ghost" onclick="document.getElementById('highRiskBanner').classList.add('hidden')" type="button">知道了</button>
+          </div>
+
+          <div class="stage-header">
+            <div class="framing-pill" id="framingPill">等待启动</div>
+            <div class="phase-pill" id="phasePill">状态：空闲</div>
+          </div>
+
+          <div class="video-wrap">
+            <img id="liveImg" alt="实时姿态画面" class="hidden" />
+            <div id="stagePlaceholder" class="placeholder">
+              <div id="setupDiagram" class="setup-diagram"></div>
+              <div class="placeholder-title" id="setupHintTitle">准备开始训练</div>
+              <p id="setupHintText">请选择动作、年龄段和输入源，然后点击“开始检测”。</p>
+            </div>
+            <div class="live-toast hidden" id="liveToast"></div>
+          </div>
+
+          <div class="metrics-strip" id="metricsStrip">
+            <div class="metric"><span>本组次数</span><strong id="mSetCount">0</strong></div>
+            <div class="metric"><span>累计次数</span><strong id="mTotalCount">0</strong></div>
+            <div class="metric"><span id="mLabel3">阶段/状态</span><strong id="mPrimaryLabel">--</strong></div>
+            <div class="metric"><span id="mLabel4">核心角度</span><strong id="mPrimaryAngle">--</strong></div>
+            <div class="metric"><span id="mLabel5">辅助指标</span><strong id="mSecondaryMetric">--</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="col-right">
+        <div class="card report-card">
+          <div class="report-header">
+            <h2>组后动作诊断报告</h2>
+            <select id="reportHistorySelect" class="history-select" title="切换近期报告"></select>
+          </div>
+
+          <div id="analyzingBanner" class="analyzing hidden">
+            <span class="spinner"></span>
+            正在智能筛选代表动作、生成 2×3 时序拼图并诊断...
+          </div>
+
+          <div id="reportEmpty" class="empty-report">
+            <div class="mini-diagram-card">
+              <div class="section-title" style="margin-top:0">当前动作机位摆放示意图</div>
+              <div id="sideSetupDiagram" class="setup-diagram-mini"></div>
+              <p id="sideSetupCaption" class="hint-caption"></p>
+            </div>
+            完成一组动作后（停顿 5 秒自动结算，或手动点击“结束本组并分析”），此处将展示：
+            <ul>
+              <li><strong>智能抽样</strong>：10~15 次动作自动筛选 1~2 次典型/最偏离动作送检，节省 80%+ 成本</li>
+              <li><strong>2×3 关键帧时序拼图</strong>（不同动作自适应绘制参考辅助线）</li>
+              <li>基于<strong>年龄段 + 模式 + 保护关节</strong>的综合评分、改进口令与安全降阶建议</li>
+            </ul>
+          </div>
+
+          <div id="reportBody" class="hidden">
+            <div class="score-row">
+              <div class="score-circle" id="rScore">--</div>
+              <div class="score-meta">
+                <div class="meta-tags">
+                  <span class="tag" id="rSourceTag">--</span>
+                  <span class="tag" id="rBackendTag">--</span>
+                  <span class="tag" id="rAgeTag">--</span>
+                  <span class="tag" id="rModeTag">--</span>
+                  <span class="tag" id="rViewTag">--</span>
+                  <span class="tag tag-kcal hidden" id="rKcalTag">--</span>
+                  <span class="tag tag-pr hidden" id="rPrTag">--</span>
+                  <span class="tag tag-cost hidden" id="rCostTag">--</span>
+                </div>
+                <div class="r-summary" id="rSummary">--</div>
+                <div class="r-voice">
+                  <span id="rVoiceText">--</span>
+                  <button class="btn btn-xs btn-ghost" id="speakBtn" type="button">朗读</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="rSafetyBox" class="alert alert-danger hidden"></div>
+            <div id="rRegressionBox" class="alert alert-warn hidden"></div>
+
+            <div class="section-title">关键帧时序拼图（点击查看大图）</div>
+            <div id="rGridsContainer" class="grids-stack"></div>
+
+            <div class="section-title">重点改进建议</div>
+            <div id="rIssuesList" class="issues-list"></div>
+
+            <div class="section-title">生物力学核对表</div>
+            <div id="rChecklist" class="checklist"></div>
+
+            <div class="section-title">本组测量数据</div>
+            <pre id="rMetricsJson" class="metrics-json"></pre>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================== Tab: 训练计划与动作百科 ==================== -->
+  <main class="tab-panel" id="tab-plans">
+    <div class="fitness-wrap">
+      <div class="subtab-bar">
+        <div class="subtab-pills">
+          <button class="subtab-btn active" data-subtab="plans-courses" type="button">精选课程与我的计划</button>
+          <button class="subtab-btn" data-subtab="plans-library" type="button">标准动作百科库（9 动作）</button>
+          <button class="subtab-btn" data-subtab="plans-warmup" type="button">练前热身 &amp; 练后拉伸</button>
+        </div>
+        <button class="btn btn-primary btn-xs" id="toggleCreatePlanBtn" type="button">+ 新建自定义计划</button>
+      </div>
+
+      <!-- 子页 1：精选课程与自定义计划 -->
+      <section class="subtab-pane active" id="plans-courses">
+        <div class="card hidden" id="createPlanCard" style="margin-bottom:14px;">
+          <h2>创建自定义训练计划</h2>
+          <form id="createPlanForm" class="plan-builder-form">
+            <div class="plan-builder-meta">
+              <label><span>计划名称</span><input id="cpName" type="text" placeholder="例如：周三下肢+核心特训" required /></label>
+              <label><span>标签</span><input id="cpTag" type="text" placeholder="例如：增肌 / 减脂 / 康复" value="自定义" /></label>
+              <label><span>预计时长 (分钟)</span><input id="cpMinutes" type="number" min="3" max="180" value="15" /></label>
+              <label><span>简介</span><input id="cpDesc" type="text" placeholder="训练重点或提醒（选填）" /></label>
+            </div>
+            <div class="section-title">动作编排</div>
+            <div id="cpItemsList" class="cp-items-list"></div>
+            <div class="btn-group" style="margin-top:10px;">
+              <button class="btn btn-xs btn-ghost" id="cpAddItemBtn" type="button">+ 添加一个动作</button>
+              <button class="btn btn-xs btn-primary" type="submit">保存计划</button>
+              <button class="btn btn-xs btn-ghost" id="cpCancelBtn" type="button">取消</button>
+            </div>
+          </form>
+        </div>
+
+        <div id="plansGrid" class="plans-grid"></div>
+      </section>
+
+      <!-- 子页 2：标准动作百科库 -->
+      <section class="subtab-pane" id="plans-library">
+        <div class="library-filter-bar" id="libraryMuscleFilters"></div>
+        <div id="libraryGrid" class="library-grid"></div>
+      </section>
+
+      <!-- 子页 3：热身与拉伸指导 -->
+      <section class="subtab-pane" id="plans-warmup">
+        <div class="card warmup-runner-bar hidden" id="warmupRunnerBar">
+          <div>
+            <strong id="wrTitle">--</strong>
+            <div class="hist-sub" id="wrCue">--</div>
+          </div>
+          <div class="btn-group">
+            <strong class="timer-clock" id="wrClock">00:30</strong>
+            <button class="btn btn-xs btn-ghost" id="wrNextBtn" type="button">下一个</button>
+            <button class="btn btn-xs btn-danger" id="wrStopBtn" type="button">结束引导</button>
+          </div>
+        </div>
+        <div class="warmup-grid">
+          <section class="card">
+            <div class="history-toolbar">
+              <h2>练前动态热身（约 3 分钟）</h2>
+              <button class="btn btn-xs btn-primary" id="startWarmupBtn" type="button">一键语音跟练</button>
+            </div>
+            <div id="warmupList" class="routine-list"></div>
+          </section>
+          <section class="card">
+            <div class="history-toolbar">
+              <h2>练后静态拉伸（约 3 分钟）</h2>
+              <button class="btn btn-xs btn-accent" id="startCooldownBtn" type="button">一键语音跟练</button>
+            </div>
+            <div id="cooldownList" class="routine-list"></div>
+          </section>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================== Tab: 打卡与身体管理 ==================== -->
+  <main class="tab-panel" id="tab-fitness">
+    <div class="fitness-wrap">
+      <!-- 顶部：今日目标三环 + 连续打卡 + 快捷饮水 -->
+      <div class="fitness-top-grid">
+        <section class="card">
+          <div class="history-toolbar">
+            <h2>今日训练目标环</h2>
+            <div class="btn-group">
+              <button class="btn btn-xs btn-ghost" id="toggleGoalsBtn" type="button">调整目标</button>
+              <button class="btn btn-xs btn-ghost" id="refreshFitnessBtn" type="button">刷新</button>
+            </div>
+          </div>
+          <div id="goalsEditBox" class="goals-edit-box hidden">
+            <label><span>每日目标组数</span><input id="goalSetsIn" type="number" min="1" max="50" value="4" /></label>
+            <label><span>每日目标消耗(kcal)</span><input id="goalKcalIn" type="number" min="20" max="5000" value="150" /></label>
+            <label><span>每日饮水目标(ml)</span><input id="goalWaterIn" type="number" min="500" max="6000" step="100" value="2000" /></label>
+            <label><span>每周目标天数</span><input id="goalWeekDaysIn" type="number" min="1" max="7" value="4" /></label>
+            <label><span>目标体重(kg,选填)</span><input id="goalWeightIn" type="number" min="25" max="200" step="0.5" placeholder="选填" /></label>
+            <button class="btn btn-xs btn-primary" id="saveGoalsBtn" type="button">保存目标</button>
+          </div>
+          <div id="dailyRingsRow" class="rings-row"></div>
+          <div class="water-bar">
+            <span>💧 今日饮水：<strong id="waterValText">0 / 2000 ml</strong></span>
+            <div class="btn-group">
+              <button class="btn btn-xs btn-primary js-water-btn" data-delta="250" type="button">+250ml 一杯</button>
+              <button class="btn btn-xs btn-accent js-water-btn" data-delta="500" type="button">+500ml 一瓶</button>
+              <button class="btn btn-xs btn-ghost js-water-btn" data-delta="-250" type="button">-250ml</button>
+            </div>
+          </div>
+          <div class="checkin-note-row">
+            <select id="todayMoodSelect" title="今日训练状态">
+              <option value="">今日状态...</option>
+              <option value="精力充沛">💪 精力充沛</option>
+              <option value="状态不错">😊 状态不错</option>
+              <option value="略微酸痛">😮‍💨 略微酸痛</option>
+              <option value="恢复放松">🧘 恢复放松</option>
+            </select>
+            <input id="todayNoteInput" type="text" placeholder="记录今日训练心得、体感或睡眠状态..." />
+            <button class="btn btn-xs btn-ghost" id="saveCheckinNoteBtn" type="button">保存日记</button>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="history-toolbar">
+            <h2>打卡热力图日历</h2>
+            <div class="btn-group">
+              <button class="btn btn-xs btn-ghost" id="calPrevBtn" type="button">◀</button>
+              <span class="badge" id="calMonthLabel">--</span>
+              <button class="btn btn-xs btn-ghost" id="calNextBtn" type="button">▶</button>
+            </div>
+          </div>
+          <div class="streak-strip" id="streakStrip"></div>
+          <div class="cal-weekdays"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></div>
+          <div id="calendarGrid" class="calendar-grid"></div>
+          <div class="cal-day-detail" id="calDayDetail">点击日历中任意日期查看当日训练汇总</div>
+        </section>
+      </div>
+
+      <!-- 中部：身体数据记录 + 体重趋势图 -->
+      <div class="fitness-mid-grid">
+        <section class="card">
+          <h2>身体指标与 BMI 健康评估</h2>
+          <div id="bodyHealthSummary" class="body-health-summary"></div>
+          <form id="bodyMetricForm" class="body-form">
+            <label><span>日期</span><input id="bmDate" type="date" /></label>
+            <label><span>体重 (kg)</span><input id="bmWeight" type="number" step="0.1" min="20" max="250" placeholder="如 65.5" /></label>
+            <label><span>身高 (cm)</span><input id="bmHeight" type="number" step="0.5" min="100" max="240" placeholder="如 175" /></label>
+            <label><span>体脂率 (%)</span><input id="bmFat" type="number" step="0.1" min="3" max="65" placeholder="选填" /></label>
+            <label><span>腰围 (cm)</span><input id="bmWaist" type="number" step="0.5" min="40" max="180" placeholder="选填" /></label>
+            <label><span>静息心率 (bpm)</span><input id="bmHr" type="number" min="35" max="160" placeholder="选填" /></label>
+            <button class="btn btn-primary btn-xs" type="submit" style="align-self:end;">记录身体数据</button>
+          </form>
+        </section>
+
+        <section class="card">
+          <h2>体重变化趋势</h2>
+          <div id="weightTrendChart" class="svg-chart-box" style="min-height:175px;"></div>
+          <div class="table-wrap" style="max-height:160px;overflow-y:auto;margin-top:8px;">
+            <table class="rep-table" id="bodyHistoryTable"></table>
+          </div>
+        </section>
+      </div>
+
+      <!-- 底部：个人纪录 PR 榜 + 10 枚成就徽章 -->
+      <div class="fitness-mid-grid">
+        <section class="card">
+          <h2>个人最佳纪录（PR 榜）</h2>
+          <div id="prList" class="pr-list"></div>
+        </section>
+
+        <section class="card">
+          <div class="history-toolbar">
+            <h2>成就徽章墙</h2>
+            <span class="badge ok" id="badgesCountBadge">0 / 10 已解锁</span>
+          </div>
+          <div id="badgesGrid" class="badges-grid"></div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <!-- ==================== Tab 2: 历史复盘 ==================== -->
+  <main class="tab-panel" id="tab-history">
+    <div class="history-layout">
+      <section class="card history-list-card">
+        <div class="history-toolbar">
+          <h2>训练历史记录（SQLite）</h2>
+          <div class="history-filters">
+            <select id="histExerciseFilter"></select>
+            <select id="histAgeFilter"></select>
+            <button class="btn btn-ghost btn-xs" id="exportCsvBtn" type="button" title="导出为 Excel 可直接打开的 CSV 表格">导出 CSV</button>
+            <button class="btn btn-ghost btn-xs" id="refreshHistoryBtn" type="button">刷新</button>
+          </div>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+
+      <section class="card history-detail-card">
+        <div id="historyDetailEmpty" class="empty-report">
+          在左侧点击任意一条训练记录，即可回放该组的<strong>关键帧拼图</strong>、<strong>逐次动作明细</strong>与<strong>教练改进建议</strong>。
+        </div>
+        <div id="historyDetailBody" class="hidden">
+          <div class="detail-top">
+            <div>
+              <h3 id="hdTitle">--</h3>
+              <div class="meta-tags" id="hdTags"></div>
+            </div>
+            <div class="btn-group">
+              <button class="btn btn-xs btn-ghost" id="hdSpeakBtn" type="button">朗读建议</button>
+              <button class="btn btn-xs btn-danger" id="hdDeleteBtn" type="button">删除记录</button>
+            </div>
+          </div>
+          <div class="score-row">
+            <div class="score-circle" id="hdScore">--</div>
+            <div class="score-meta">
+              <div class="r-summary" id="hdSummary">--</div>
+              <div class="r-voice"><span id="hdVoice">--</span></div>
+            </div>
+          </div>
+          <div id="hdSafetyBox" class="alert alert-danger hidden"></div>
+          <div id="hdRegressionBox" class="alert alert-warn hidden"></div>
+
+          <div class="section-title">关键帧拼图</div>
+          <div id="hdGrids" class="grids-stack"></div>
+
+          <div class="section-title">逐次动作指标明细</div>
+          <div class="table-wrap">
+            <table class="rep-table" id="hdRepTable"></table>
+          </div>
+
+          <div class="section-title">重点改进与核对表</div>
+          <div id="hdIssues" class="issues-list"></div>
+          <div id="hdChecklist" class="checklist" style="margin-top:8px;"></div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================== Tab 3: 成长洞察看板 ==================== -->
+  <main class="tab-panel" id="tab-insights">
+    <div class="insights-wrap">
+      <div class="card">
+        <div class="history-toolbar">
+          <h2>个人训练洞察看板</h2>
+          <div class="history-filters">
+            <select id="insExerciseFilter"></select>
+            <button class="btn btn-ghost btn-xs" id="refreshInsightsBtn" type="button">刷新统计</button>
+          </div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi-card"><span>累计训练组数</span><strong id="kpiSets">0</strong></div>
+          <div class="kpi-card"><span>累计有效动作/组</span><strong id="kpiReps">0</strong></div>
+          <div class="kpi-card"><span>平均动作评分</span><strong id="kpiAvgScore">--</strong></div>
+          <div class="kpi-card"><span>近期评分变化</span><strong id="kpiDelta">--</strong></div>
+        </div>
+      </div>
+
+      <div class="insights-grid">
+        <section class="card">
+          <h2>动作评分变化趋势</h2>
+          <div id="scoreTrendChart" class="svg-chart-box"></div>
+        </section>
+
+        <section class="card">
+          <div class="history-toolbar">
+            <h2>关键关节活动度 / 时长改善曲线</h2>
+            <select id="romExerciseSelect" class="history-select" style="min-width:140px"></select>
+          </div>
+          <div id="romTrendChart" class="svg-chart-box"></div>
+        </section>
+      </div>
+
+      <section class="card">
+        <h2>高频易错点 TOP 3</h2>
+        <div id="topIssuesChart" class="top-issues-bars"></div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================== Tab 4: 档案管理 ==================== -->
+  <main class="tab-panel" id="tab-profiles">
+    <div class="profiles-layout">
+      <section class="card">
+        <h2>新建 / 编辑训练档案</h2>
+        <form id="profileForm" class="profile-form">
+          <input type="hidden" id="pfId" />
+          <label>
+            <span>档案名称</span>
+            <input id="pfName" type="text" placeholder="例如：自己（增肌模式） / 爸爸（护膝康复）" required />
+          </label>
+          <label>
+            <span>年龄段</span>
+            <select id="pfAgeGroup"></select>
+          </label>
+          <label>
+            <span>训练模式</span>
+            <select id="pfMode"></select>
+          </label>
+          <div>
+            <span class="field-lbl">重点保护关节</span>
+            <div class="joints-chips" id="pfJointsBox"></div>
+          </div>
+          <div class="btn-group" style="margin-top:8px;">
+            <button class="btn btn-primary" type="submit">保存档案</button>
+            <button class="btn btn-ghost" id="pfResetBtn" type="button">重置为新建</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <h2>已保存训练档案</h2>
+        <div id="profilesList" class="profiles-list"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="disclaimer-footer">
+    <strong>安全与合规声明：</strong>本系统仅提供基于计算机视觉与大模型的健身动作参考建议，不构成医疗诊断或康复治疗方案。存在急性损伤、心血管疾病或训练中出现关节刺痛、胸闷头晕时，请立即停止运动并咨询专业医生或物理治疗师。
+  </footer>
+
+  <!-- 应用内大图预览弹窗（避免桌面端跳出外部浏览器） -->
+  <div id="lightboxModal" class="lightbox hidden" role="dialog" aria-modal="true">
+    <div class="lightbox-card">
+      <div class="lightbox-bar">
+        <span id="lightboxCaption">关键帧拼图预览</span>
+        <div class="btn-group">
+          <button class="btn btn-xs btn-ghost hidden" id="lightboxOpenSysBtn" type="button">用系统看图打开</button>
+          <button class="btn btn-xs btn-danger" id="lightboxCloseBtn" type="button">关闭 (ESC)</button>
+        </div>
+      </div>
+      <div class="lightbox-img-wrap">
+        <img id="lightboxImg" alt="放大预览" />
+      </div>
+    </div>
+  </div>
+
+  <!-- 课程跟练完赛总结弹窗 -->
+  <div id="planCompleteModal" class="lightbox hidden" role="dialog" aria-modal="true">
+    <div class="lightbox-card" style="max-width:520px;width:92vw;">
+      <div class="lightbox-bar">
+        <span>🎉 课程训练完成！</span>
+        <button class="btn btn-xs btn-ghost" id="closePlanCompleteBtn" type="button">关闭</button>
+      </div>
+      <div id="planCompleteBody" style="padding:18px;"></div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+  <script src="/fitness.js"></script>
+</body>
+</html>

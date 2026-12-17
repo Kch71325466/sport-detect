@@ -1,0 +1,49 @@
+id: plank
+name: "平板支撑"
+type: static
+camera_view: side
+setup_hint: "请侧身对着摄像头趴下，确保头到脚踝都在画面内"
+required_landmarks: [shoulder, hip, knee, ankle]
+
+state_machine:
+  max_body_incline_deg: 30        # 肩-踝连线与水平面夹角小于该值视为进入支撑姿态
+  min_hold_sec: 3.0               # 少于该时长不算一组
+  release_grace_sec: 1.5          # 离开支撑姿态超过该时长判定本组结束
+  sample_interval_sec: 1.0        # 定时抽帧间隔
+
+checks:
+  neck_min_angle: 150             # 耳-肩-髋夹角过小 → 低头/仰头
+
+keyframes:                        # 在整组支撑时长内均匀抽取 6 帧
+  - {key: t0, label: "1 开始"}
+  - {key: t1, label: "2"}
+  - {key: t2, label: "3"}
+  - {key: t3, label: "4"}
+  - {key: t4, label: "5"}
+  - {key: t5, label: "6 结束前"}
+
+rubric:
+  - id: body_line
+    name: "身体成直线"
+    desc: "肩、髋、膝、踝是否大致在一条直线上"
+    visible_in: [side]
+  - id: hip_sag
+    name: "塌腰"
+    desc: "髋部是否明显低于肩踝连线（腰部下沉）"
+    visible_in: [side]
+  - id: hip_pike
+    name: "撅臀"
+    desc: "髋部是否明显高于肩踝连线"
+    visible_in: [side]
+  - id: neck
+    name: "头颈中立"
+    desc: "头部是否与躯干保持一条线，无明显低头或仰头"
+    visible_in: [side]
+  - id: shoulder_stack
+    name: "肩肘对齐"
+    desc: "肩关节是否大致位于肘关节（或手腕）正上方，未明显前探或后坐"
+    visible_in: [side]
+  - id: stability
+    name: "稳定性"
+    desc: "后半程是否出现明显晃动或体态逐渐崩塌"
+    visible_in: [side, front]

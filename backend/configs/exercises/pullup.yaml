@@ -1,0 +1,52 @@
+id: pullup
+name: "引体向上"
+type: dynamic
+camera_view: front
+setup_hint: "请正对或背对单杠放置摄像头，确保悬挂时手腕至髋部入镜；低机位仰拍时系统会自动校准提示"
+required_landmarks: [ear, shoulder, elbow, wrist, hip]
+
+state_machine:
+  direction: down_up
+  primary_metric: elbow_angle
+  start_threshold: 136            # 底部双臂基本伸直（<148° 仍计入以便抓出半程未伸直问题）
+  hysteresis: 8
+  pass_threshold_key: pullup_pass_elbow_angle
+  count_threshold_key: pullup_count_elbow_angle
+  min_rep_sec: 0.7
+  max_rep_sec: 12.0
+
+checks:
+  min_chin_above_wrist_ratio: -0.05   # 最高点下巴/耳部相对手腕高度（负值以内视为接近或过杠）
+  min_bottom_extension: 148           # 底部未充分伸展
+  max_kipping_sway_deg: 18.0          # 躯干摆动借力
+  max_asymmetry_deg: 15.0             # 双臂发力不对称
+
+keyframes:
+  - {key: start,        label: "1 直臂悬挂"}
+  - {key: mid_descent,  label: "2 拉起中段"}
+  - {key: bottom,       label: "3 顶峰过杠"}
+  - {key: early_ascent, label: "4 下放初段"}
+  - {key: mid_ascent,   label: "5 下放中段"}
+  - {key: lockout,      label: "6 还原直臂"}
+
+rubric:
+  - id: chin_over_bar
+    name: "顶峰过杠高度"
+    desc: "拉起最高点时下巴/肩膀是否拉至手腕单杠高度附近或以上（注意仰拍透视误差）"
+    visible_in: [front, side]
+  - id: full_extension
+    name: "底部充分伸展"
+    desc: "每次回落到底时双臂是否接近伸直，无半程拉拽"
+    visible_in: [front, side]
+  - id: symmetry
+    name: "左右拉起对称"
+    desc: "左右肩与手臂是否同步发力上升，无明显高低肩偏斜"
+    visible_in: [front]
+  - id: no_kipping
+    name: "核心稳定（不甩腿借力）"
+    desc: "上升时躯干是否相对稳定，未出现明显前后摆荡或甩腰借力"
+    visible_in: [side, front]
+  - id: shoulder_depression
+    name: "沉肩发力"
+    desc: "拉起时肩胛下沉发力，未严重耸肩挤向耳朵"
+    visible_in: [front]

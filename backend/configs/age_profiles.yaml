@@ -1,0 +1,212 @@
+# 分龄与人群个性化策略：同时驱动本地 CV 阈值与大模型诊断策略。
+# 最终有效阈值 = age_groups[年龄段].thresholds + modes[训练模式] 偏移 + joint_protections[保护关节] 调整
+
+age_groups:
+  youth:
+    label: "青少年 (<18岁)"
+    default_mode: "standard"
+    thresholds:
+      squat_pass_knee_angle: 100
+      squat_count_knee_angle: 140
+      lunge_pass_knee_angle: 100
+      lunge_count_knee_angle: 140
+      pushup_pass_elbow_angle: 100
+      pushup_count_elbow_angle: 135
+      curl_pass_elbow_angle: 60
+      curl_count_elbow_angle: 90
+      lateral_pass_abduction_deg: 72
+      lateral_count_abduction_deg: 55
+      lateral_max_abduction_deg: 100
+      press_pass_elbow_angle: 158
+      press_count_elbow_angle: 140
+      rdl_pass_hip_angle: 105
+      rdl_count_hip_angle: 132
+      pullup_pass_elbow_angle: 78
+      pullup_count_elbow_angle: 105
+      max_torso_lean: 50
+      max_torso_sway: 12
+      plank_sag_ratio: 0.06
+      plank_pike_ratio: 0.08
+    tone: "鼓励、直观、带一点趣味，避免专业术语堆砌"
+    safety_rules:
+      - "以自重或轻重量为主，强调动作模式与控制，不鼓励追求大重量"
+      - "重点关注圆背、膝盖内扣、动作过快敷衍"
+
+  adult:
+    label: "青壮年 (18-35岁)"
+    default_mode: "strict"
+    thresholds:
+      squat_pass_knee_angle: 95
+      squat_count_knee_angle: 140
+      lunge_pass_knee_angle: 95
+      lunge_count_knee_angle: 140
+      pushup_pass_elbow_angle: 95
+      pushup_count_elbow_angle: 130
+      curl_pass_elbow_angle: 55
+      curl_count_elbow_angle: 85
+      lateral_pass_abduction_deg: 75
+      lateral_count_abduction_deg: 55
+      lateral_max_abduction_deg: 102
+      press_pass_elbow_angle: 162
+      press_count_elbow_angle: 140
+      rdl_pass_hip_angle: 100
+      rdl_count_hip_angle: 130
+      pullup_pass_elbow_angle: 72
+      pullup_count_elbow_angle: 100
+      max_torso_lean: 45
+      max_torso_sway: 10
+      plank_sag_ratio: 0.05
+      plank_pike_ratio: 0.07
+    tone: "专业、简练，注重训练效率与全程幅度"
+    safety_rules:
+      - "要求全程受控：离心不过快、顶峰充分锁定"
+
+  middle_aged:
+    label: "中年 (36-55岁)"
+    default_mode: "standard"
+    thresholds:
+      squat_pass_knee_angle: 105
+      squat_count_knee_angle: 145
+      lunge_pass_knee_angle: 105
+      lunge_count_knee_angle: 145
+      pushup_pass_elbow_angle: 105
+      pushup_count_elbow_angle: 138
+      curl_pass_elbow_angle: 60
+      curl_count_elbow_angle: 90
+      lateral_pass_abduction_deg: 72
+      lateral_count_abduction_deg: 55
+      lateral_max_abduction_deg: 98
+      press_pass_elbow_angle: 158
+      press_count_elbow_angle: 138
+      rdl_pass_hip_angle: 108
+      rdl_count_hip_angle: 135
+      pullup_pass_elbow_angle: 82
+      pullup_count_elbow_angle: 108
+      max_torso_lean: 50
+      max_torso_sway: 11
+      plank_sag_ratio: 0.05
+      plank_pike_ratio: 0.08
+    tone: "务实、友好，侧重关节保护与核心稳定"
+    safety_rules:
+      - "允许因踝关节活动度受限导致的轻微躯干前倾"
+      - "优先预警腰椎代偿（圆背/塌腰/甩腰）与耸肩"
+
+  senior:
+    label: "银发族 (55岁以上)"
+    default_mode: "gentle"
+    thresholds:
+      squat_pass_knee_angle: 120
+      squat_count_knee_angle: 150
+      lunge_pass_knee_angle: 120
+      lunge_count_knee_angle: 150
+      pushup_pass_elbow_angle: 115
+      pushup_count_elbow_angle: 145
+      curl_pass_elbow_angle: 68
+      curl_count_elbow_angle: 95
+      lateral_pass_abduction_deg: 65
+      lateral_count_abduction_deg: 48
+      lateral_max_abduction_deg: 95
+      press_pass_elbow_angle: 150
+      press_count_elbow_angle: 130
+      rdl_pass_hip_angle: 118
+      rdl_count_hip_angle: 140
+      pullup_pass_elbow_angle: 90
+      pullup_count_elbow_angle: 115
+      max_torso_lean: 55
+      max_torso_sway: 12
+      push_depth: false               # 不做“再蹲深/再放低”的实时催促
+      plank_sag_ratio: 0.07
+      plank_pike_ratio: 0.10
+    tone: "温和、多肯定，安全第一，语速放慢"
+    safety_rules:
+      - "半程或温和幅度即达标，严禁催促强行追求极限幅度"
+      - "动作慢是安全表现，不要提示加快节奏"
+      - "若重心晃动或明显代偿，优先建议安全降阶替代动作"
+      - "提醒出现关节疼痛、头晕时立即停止"
+
+modes:
+  gentle:
+    label: "温和康复"
+    desc: "放宽幅度要求，优先保护关节与安全完成"
+    deltas:
+      squat_pass_knee_angle: 10
+      squat_count_knee_angle: 8
+      lunge_pass_knee_angle: 10
+      pushup_pass_elbow_angle: 12
+      lateral_pass_abduction_deg: -6
+      press_pass_elbow_angle: -6
+      rdl_pass_hip_angle: 10
+      pullup_pass_elbow_angle: 10
+    override:
+      push_depth: false
+    rules:
+      - "以无痛、安全活动度为先，不要求标准极限幅度"
+
+  standard:
+    label: "日常标准"
+    desc: "兼顾动作标准度与关节安全"
+    deltas: {}
+    override: {}
+    rules: []
+
+  strict:
+    label: "严格进阶"
+    desc: "要求全程标准幅度与严格节奏控制"
+    deltas:
+      squat_pass_knee_angle: -4
+      lunge_pass_knee_angle: -4
+      pushup_pass_elbow_angle: -5
+      rdl_pass_hip_angle: -4
+      pullup_pass_elbow_angle: -5
+      max_torso_lean: -3
+      max_torso_sway: -2
+    override:
+      push_depth: true
+    rules:
+      - "按标准全幅度（Full ROM）和稳定核心控制进行严格评估"
+
+joint_protections:
+  knee:
+    label: "膝盖保护"
+    deltas:
+      squat_pass_knee_angle: 12
+      lunge_pass_knee_angle: 12
+    override:
+      push_depth: false
+    rules:
+      - "用户需要保护膝关节：避免催促深蹲或前膝过度前冲，优先盯防脚跟离地与膝盖压力"
+  lumbar:
+    label: "腰椎保护"
+    deltas:
+      max_torso_lean: -5
+      max_torso_sway: -3
+      plank_sag_ratio: -0.01
+    override: {}
+    rules:
+      - "用户需要保护腰椎：严格预警圆背、塌腰、起立早安蹲及站姿甩腰借力"
+  shoulder:
+    label: "肩膀保护"
+    deltas:
+      lateral_max_abduction_deg: -8
+      lateral_pass_abduction_deg: -5
+      press_pass_elbow_angle: -5
+    override: {}
+    rules:
+      - "用户需要保护肩关节：严禁耸肩或侧平举抬过水平面引发肩峰撞击"
+  wrist:
+    label: "手腕保护"
+    deltas: {}
+    override: {}
+    rules:
+      - "用户需要保护手腕：平板支撑或俯卧撑出现疲劳时，建议改为拳撑、握哑铃或肘/上斜支撑以减少腕背伸压力"
+
+regressions:
+  squat: "扶椅背做半蹲，或坐到椅子上再站起（坐站练习）"
+  plank: "改为跪姿平板支撑，或双手扶桌面做上斜平板支撑"
+  pushup: "改为跪姿俯卧撑，或双手扶墙/高台做上斜俯卧撑"
+  bicep_curl: "背部靠墙做轻重量弯举（限制借力），或改用坐姿交替弯举"
+  lunge: "改为手扶椅背的静态分腿半蹲，减小下蹲深度与重心波动"
+  lateral_raise: "减轻哑铃重量或改用坐姿小幅度侧平举（抬至 60°~70° 即可）"
+  overhead_press: "改为坐姿靠背轻重量推举，若肩部不适可先做弹力带前平举替代"
+  rdl: "改为徒手扶墙臀屈伸练习（找到折髋感），或减轻重量缩小下放幅度至膝盖上方"
+  pullup: "改为弹力带辅助引体向上、澳式斜拉（低单杠划船）或离心慢放练习"
